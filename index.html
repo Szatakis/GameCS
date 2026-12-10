@@ -1,0 +1,466 @@
+<!doctype html> <!-- Informuje przeglądarkę, że strona korzysta ze współczesnego HTML. -->
+<html lang="pl" data-theme="dark"> <!-- Ustawia język strony na polski. -->
+<head> <!-- Rozpoczyna metadane strony. -->
+  <meta charset="utf-8"> <!-- Umożliwia poprawne wyświetlanie polskich znaków. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- Dopasowuje stronę do ekranów telefonów i komputerów. -->
+  <meta name="theme-color" content="#10151b"> <!-- Ustawia kolor paska przeglądarki na urządzeniach mobilnych. -->
+  <title>CS2D LAN — taktyczna strzelanka 2D</title> <!-- Nadaje stronie tytuł widoczny na karcie przeglądarki. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
+  <style> /* Rozpoczyna style interfejsu gry. */
+    :root { color-scheme: dark; font-family: "IBM Plex Sans", "Bahnschrift", sans-serif; background: #101615; color: #edf0e7; --ink: #edf0e7; --muted: #9da69e; --line: #46534b; --panel: #1a211e; --signal: #f3bb57; --display: "Barlow Condensed", "Bahnschrift", sans-serif; } /* Ustawia podstawową paletę i krój pisma. */
+    * { box-sizing: border-box; } /* Ułatwia przewidywalne obliczanie rozmiarów elementów. */
+    body { margin: 0; min-height: 100vh; background: #0c1110; }
+    button, input { font: inherit; } /* Ujednolica typografię przycisków i pól. */
+    button { cursor: pointer; } /* Pokazuje, że elementy przycisków są klikalne. */
+    button:focus-visible, input:focus-visible { outline: 2px solid #f3bb57; outline-offset: 3px; }
+    button:disabled { cursor: wait; opacity: .65; }
+    .shell { min-height: 100vh; display: grid; grid-template-columns: 220px minmax(0, 1fr); max-width: none; margin: 0; padding: 0; } /* Układa menu gry obok panelu rozgrywki. */
+    .sidebar { position: sticky; top: 0; display: flex; flex-direction: column; min-height: 100vh; padding: 28px 16px 18px; border-right: 1px solid #ffffff1a; background: linear-gradient(180deg, #0d1211f5, #111714eF 62%, #0c1110f7); }
+    .sidebar-brand { display: flex; align-items: center; gap: 12px; padding: 0 5px 25px; border-bottom: 1px solid #ffffff16; }
+    .sidebar-brand .mark { width: 43px; height: 43px; font-size: 13px; }
+    .sidebar-brand h1 { font-family: var(--display); font-size: 22px; line-height: 1; }
+    .sidebar-brand .subtitle { font-size: 10px; }
+    .nav-label { margin: 25px 10px 10px; color: #788278; font-size: 9px; font-weight: 800; letter-spacing: .16em; }
+    .experience { position: relative; isolation: isolate; min-width: 0; overflow: hidden; padding: 30px clamp(18px, 4vw, 58px) 36px; background: #111715; }
+    .experience::before { content: ""; position: absolute; z-index: -2; inset: 0; background: url("https://images.pexels.com/photos/29561683/pexels-photo-29561683.jpeg?auto=compress&cs=tinysrgb&w=1800") center / cover no-repeat; transform: scaleX(-1); opacity: .68; }
+    .experience::after { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; background: linear-gradient(90deg, #0c1110e8 0%, #0c1110bb 38%, #0c111057 100%), linear-gradient(0deg, #0c1110d9 0%, #0c111000 58%); }
+    body.in-game .shell { grid-template-columns: minmax(0, 1fr); }
+    body.in-game .sidebar, body.in-game .experience > header { display: none; }
+    body.in-game .experience { padding: 18px clamp(12px, 2vw, 28px); background: #101615; }
+    body.in-game .experience::before, body.in-game .experience::after { display: none; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 20px; max-width: 1450px; margin: 0 auto; padding: 0 2px 17px; border-bottom: 1px solid #ffffff16; } /* Ustawia tytuł sekcji i status serwera. */
+    .page-heading { display: flex; align-items: baseline; gap: 13px; }
+    .page-heading h2 { margin: 0; color: #f0f2eb; font-family: var(--display); font-size: 24px; letter-spacing: .04em; }
+    .page-heading span { color: #8d978d; font-size: 10px; font-weight: 700; letter-spacing: .12em; }
+    .brand { display: flex; align-items: center; gap: 13px; } /* Łączy znak gry z nazwą. */
+    .mark { display: grid; place-items: center; width: 54px; height: 54px; border: 1px solid #e4b657; border-radius: 5px; color: #151915; background: var(--signal); box-shadow: 5px 5px 0 #f3bb5730; font-weight: 1000; letter-spacing: 0; } /* Stylizuje znak CS2D. */
+    h1 { margin: 0; font-size: 20px; letter-spacing: .08em; } /* Formatuje tytuł gry. */
+    .subtitle { margin-top: 4px; color: #8c9aa8; font-size: 12px; } /* Wyświetla krótki opis gry. */
+    .server-status { display: flex; align-items: center; gap: 8px; color: #92a0ad; font-size: 12px; } /* Pokazuje status połączenia z serwerem. */
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #54cf91; box-shadow: 0 0 12px #54cf9180; } /* Sygnalizuje działający serwer. */
+    .primary-nav { display: flex; flex-direction: column; gap: 4px; margin-top: 0; }
+    .nav-tab { position: relative; display: flex; align-items: center; gap: 12px; min-height: 46px; width: 100%; padding: 0 12px; border: 0; border-left: 2px solid transparent; color: #9aa49a; background: transparent; text-align: left; font-size: 10px; font-weight: 800; letter-spacing: .1em; transition: color .16s ease, background .16s ease, border-color .16s ease; }
+    .nav-tab:hover { color: #fff; background: #ffffff09; }
+    .nav-tab.active { color: #fff; border-left-color: var(--signal); background: linear-gradient(90deg, #d8a54720, transparent); }
+    .nav-number { width: 19px; color: #667167; font-family: var(--display); font-size: 15px; }
+    .nav-tab.active .nav-number { color: var(--signal); }
+    .sidebar-footer { margin-top: auto; padding: 14px 10px 0; border-top: 1px solid #ffffff16; }
+    .sidebar-footer .server-status { color: #a5b0a5; font-size: 10px; }
+    .sidebar-caption { margin: 8px 0 0 16px; color: #707c72; font-size: 9px; letter-spacing: .08em; }
+    .panel { border: 1px solid #46534b; border-radius: 6px; background: linear-gradient(145deg, #202823f5, #171d1aFA); box-shadow: 0 28px 80px #0008, inset 0 1px #ffffff12; } /* Tworzy wspólny wygląd paneli. */
+    #lobby { max-width: 1450px; margin: 26px auto 0; padding: 0; position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(330px, .9fr); align-items: stretch; gap: 0; border: 0; background: transparent; box-shadow: none; } /* Pokazuje tryby gry i briefing mapy jako pełny ekran wyboru. */
+    #lobby::after { content: ""; position: absolute; top: 0; right: 0; width: 5px; height: 100%; background: repeating-linear-gradient(180deg, var(--signal) 0 18px, transparent 18px 30px); opacity: .8; pointer-events: none; }
+    .eyebrow { color: var(--signal); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; } /* Wyróżnia krótkie nagłówki sekcji. */
+    .lobby-main { min-width: 0; align-self: center; padding: 22px clamp(20px, 3vw, 44px) 22px 4px; }
+    .briefing { min-width: 0; min-height: 620px; padding: 28px; border: 1px solid #ffffff24; display: flex; flex-direction: column; background: linear-gradient(180deg, #18211c9c, #111713d9), radial-gradient(ellipse at 60% 38%, #59674c, #222c26 62%); box-shadow: inset 0 1px #ffffff24, 0 24px 60px #0005; backdrop-filter: blur(6px); }
+    .briefing-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 14px; }
+    .map-code { color: #a4ada2; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .map-title { margin-bottom: 12px; color: #edf0e7; font-size: 20px; font-weight: 900; }
+    .map-title span { color: #929e93; font-size: 11px; font-weight: 700; }
+    .map-preview { position: relative; overflow: hidden; width: 100%; aspect-ratio: 8 / 5; min-height: 240px; border: 1px solid #91a08e80; background-color: #202b25; background-image: linear-gradient(#d5d9c017 1px, transparent 1px), linear-gradient(90deg, #d5d9c017 1px, transparent 1px), radial-gradient(ellipse at 50% 50%, #53654f, #29372d 72%); background-size: 28px 28px, 28px 28px, auto; box-shadow: inset 0 0 45px #070b09a8, 0 14px 30px #0005; }
+    .map-preview::before, .map-preview::after { content: ""; position: absolute; top: 15%; bottom: 15%; width: 20%; border: 1px dashed #ded4a44d; }
+    .map-preview::before { left: 5%; border-left: 3px solid #dc785b; background: #d65b3910; }
+    .map-preview::after { right: 5%; border-right: 3px solid #60b4dc; background: #399dd610; }
+    .preview-zone { position: absolute; z-index: 1; top: 50%; transform: translateY(-50%); color: #e8eee1a8; font-size: 10px; font-weight: 900; }
+    .preview-zone-red { left: 9%; color: #f0a08a; }
+    .preview-zone-blue { right: 9%; color: #9bd8f3; }
+    .preview-cover { position: absolute; z-index: 2; height: 9%; border: 1px solid #bbc5ad66; background: linear-gradient(180deg, #899587, #424e45); box-shadow: 4px 5px 0 #080d0a99, inset 0 2px #e0e5d344; }
+    .cover-top-left, .cover-bottom-left { left: 19%; width: 22%; }
+    .cover-top-right, .cover-bottom-right { right: 19%; width: 22%; }
+    .cover-top-left, .cover-top-right { top: 19%; }
+    .cover-bottom-left, .cover-bottom-right { bottom: 19%; }
+    .cover-center { left: 43.75%; top: 40%; width: 12.5%; height: 20%; }
+    .map-centerline { position: absolute; top: 10%; bottom: 10%; left: 50%; border-left: 1px dashed #e1d7b24d; }
+    .briefing-data { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin-top: 18px; }
+    .briefing-data div { padding-top: 9px; border-top: 1px solid #ffffff20; }
+    .briefing-data span { display: block; margin-bottom: 4px; color: #879389; font-size: 9px; font-weight: 800; letter-spacing: .12em; }
+    .briefing-data strong { color: #dce2d8; font-size: 12px; }
+    h2 { margin: 10px 0 8px; font-family: var(--display); font-size: 58px; line-height: .95; font-weight: 900; }
+    .intro { max-width: 620px; margin: 0 0 24px; color: #9ba8b5; line-height: 1.6; } /* Ułatwia czytanie opisu trybów. */
+    .mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0 22px; } /* Rozmieszcza wybór trybu w trzech kolumnach. */
+    .mode { position: relative; min-height: 120px; padding: 17px 15px; text-align: left; color: var(--ink); border: 1px solid #46534b; border-radius: 2px; background: linear-gradient(145deg, #252e28, #1b221e); transition: transform .16s ease, border-color .16s ease, background .16s ease; } /* Stylizuje kafelki trybów. */
+    .mode::after { content: "WYBIERZ"; position: absolute; right: 12px; bottom: 11px; color: #7c897d; font-size: 8px; font-weight: 800; letter-spacing: .12em; }
+    .mode:hover { transform: translateY(-2px); border-color: #b48c49; background: linear-gradient(145deg, #303a31, #202821); } /* Delikatnie unosi aktywny kafelek. */
+    .mode.selected { border-color: #e7b650; background: linear-gradient(145deg, #3e402f, #252c25); box-shadow: inset 3px 0 var(--signal), inset 0 1px #f4d27650, 0 9px 24px #0005; } /* Podświetla wybrany tryb. */
+    .mode.selected::after { content: "AKTYWNY"; color: var(--signal); }
+    .mode strong { display: block; margin-bottom: 10px; color: #f5c664; font-family: var(--display); font-size: 23px; font-weight: 800; line-height: 1; } /* Wyróżnia nazwę trybu. */
+    .mode span { display: block; max-width: 90%; color: #aab4a9; font-size: 11px; line-height: 1.45; } /* Opisuje zasady trybu mniejszym tekstem. */
+    .form-grid { display: grid; grid-template-columns: 1.3fr 1fr 110px; gap: 14px; } /* Ustawia pola nazwy, adresu hosta i portu w jednym wierszu. */
+    label { display: block; margin-bottom: 7px; color: #bac5cf; font-size: 12px; } /* Opisuje pola formularza. */
+    input { width: 100%; padding: 12px 13px; color: var(--ink); border: 1px solid #46534b; border-radius: 4px; outline: none; background: #111714; } /* Stylizuje pola tekstowe. */
+    input:focus { border-color: #e8aa45; } /* Wyróżnia aktywne pole. */
+    .hint { margin-top: 7px; color: #758391; font-size: 11px; } /* Wyświetla podpowiedzi pod polami. */
+    .actions { display: flex; align-items: center; gap: 14px; margin-top: 20px; } /* Ustawia przycisk startu i komunikat obok siebie. */
+    .primary, .secondary { padding: 12px 18px; border: 0; border-radius: 2px; font-weight: 800; } /* Ujednolica przyciski akcji. */
+    .primary { min-width: 220px; min-height: 48px; display: inline-flex; align-items: center; justify-content: space-between; gap: 22px; color: #171512; background: linear-gradient(110deg, #f8cf6d, #e7a83e); box-shadow: 0 6px 22px #dca14438, inset 0 1px #fff3c4; font-size: 12px; letter-spacing: .08em; } /* Wyróżnia główny przycisk wejścia do gry. */
+    .primary::after { content: "→"; font-size: 18px; font-weight: 600; }
+    .primary:hover { background: linear-gradient(135deg, #ffdc8a, #edb355); transform: translateY(-1px); } /* Rozjaśnia i unosi główny przycisk. */
+    .secondary { color: #dce4eb; border: 1px solid #40505e; background: #202a33; } /* Stylizuje przycisk opuszczenia gry. */
+    #message { min-height: 18px; color: #f0b858; font-size: 12px; } /* Rezerwuje miejsce na komunikaty lobby. */
+    .howto { margin-top: 24px; padding-top: 18px; border-top: 1px solid #29343e; color: #8493a0; font-size: 12px; line-height: 1.65; } /* Wyświetla sterowanie i wskazówki sieciowe. */
+    .howto strong { color: #c9d2db; } /* Wyróżnia etykiety skrótów klawiaturowych. */
+    #game { display: none; overflow: hidden; } /* Ukrywa arenę do czasu dołączenia do pokoju. */
+    .game-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 20px; background: linear-gradient(90deg, #1c2927, #17201f); } /* Rozmieszcza wynik i informacje o pokoju. */
+    .room-label { color: #8d9ba8; font-size: 12px; } /* Formatuje opis kodu pokoju. */
+    .room-label strong { color: #e8aa45; letter-spacing: .1em; } /* Wyróżnia kod do udostępnienia znajomym. */
+    .score { display: flex; align-items: center; gap: 15px; font-size: 25px; font-weight: 900; font-variant-numeric: tabular-nums; } /* Pokazuje wynik obu drużyn. */
+    .red { color: #f07867; } /* Koloruje drużynę czerwoną. */
+    .blue { color: #67b9f0; } /* Koloruje drużynę niebieską. */
+    .score small { color: #8795a2; font-size: 11px; font-weight: 600; } /* Wyświetla numer rundy w środku wyniku. */
+    .canvas-wrap { position: relative; overflow: hidden; border-top: 1px solid #59665c; border-bottom: 1px solid #59665c; background: #17231f; box-shadow: inset 0 0 50px #0008; } /* Oprawia arenę i odcina jej krawędzie. */
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; cursor: crosshair; image-rendering: auto; } /* Dopasowuje planszę do szerokości ekranu. */
+    .game-bottom { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 20px; color: #a4aea5; font-size: 12px; background: #141a17; } /* Umieszcza listę graczy i przycisk wyjścia pod areną. */
+    #players { display: flex; flex-wrap: wrap; gap: 8px; } /* Rozmieszcza etykiety graczy w wierszach. */
+    .player-chip { padding: 6px 9px; border: 1px solid #34423d; border-radius: 7px; background: #1b2522; } /* Tworzy małą etykietę gracza. */
+    .ammo-hud { display: flex; align-items: baseline; gap: 6px; min-width: 126px; padding: 8px 12px; border: 1px solid #39463f; border-radius: 8px; background: #1c2723; font-variant-numeric: tabular-nums; } /* Tworzy czytelny licznik amunicji. */
+    .ammo-hud strong { color: #f0c46d; font-size: 20px; } /* Wyróżnia naboje w magazynku. */
+    .ammo-hud span { color: #8c9a90; } /* Wycisza informację o zapasie. */
+    .ammo-hud .reload-label { color: #f0c46d; font-size: 10px; font-weight: 800; letter-spacing: .12em; } /* Wyróżnia stan przeładowywania. */
+    .controls-hint { color: #78877e; font-size: 11px; } /* Pokazuje skróty sterowania pod planszą. */
+    .game-actions { display: flex; gap: 8px; } /* Ustawia restart i wyjście obok siebie. */
+    #restart { display: none; } /* Ukrywa restart do czasu zakończenia meczu. */
+    .mobile-controls { display: none; } /* Ukrywa dotykowe wskazówki na komputerach. */
+    @media (max-width: 650px) { /* Dostosowuje lobby i wynik do wąskiego ekranu. */
+      .shell { min-height: 100vh; grid-template-columns: 1fr; }
+      .sidebar { position: static; min-height: auto; padding: 12px 14px 0; border-right: 0; border-bottom: 1px solid #ffffff16; }
+      .sidebar-brand { padding: 0 0 12px; border-bottom: 0; }
+      .sidebar-brand .mark { width: 38px; height: 38px; }
+      .nav-label, .sidebar-footer { display: none; }
+      .primary-nav { flex-direction: row; gap: 2px; margin: 10px -14px 0; padding: 0 8px; border-top: 1px solid #ffffff12; }
+      .nav-tab { min-height: 42px; justify-content: center; gap: 5px; padding: 0 4px; border-left: 0; border-bottom: 2px solid transparent; font-size: 9px; }
+      .nav-tab.active { border-left-color: transparent; border-bottom-color: var(--signal); background: linear-gradient(180deg, transparent, #d8a54716); }
+      .nav-number { display: none; }
+      .experience { padding: 18px 14px 28px; }
+      header { margin-bottom: 10px; }
+      .page-heading { display: block; }
+      .page-heading span { display: block; margin-top: 4px; }
+      .server-status { display: none; }
+      #lobby { grid-template-columns: 1fr; gap: 18px; margin-top: 10px; }
+      .mode-grid { grid-template-columns: 1fr; } /* Układa tryby jeden pod drugim na telefonie. */
+      .mode { min-height: 78px; } /* Zmniejsza wysokość kafelków trybu mobilnego. */
+      .form-grid { grid-template-columns: 1fr; } /* Układa pola formularza w jednej kolumnie. */
+      #lobby { grid-template-columns: 1fr; gap: 24px; }
+      .lobby-main { padding: 12px 2px; }
+      .briefing { min-height: 0; padding: 18px; border-top: 1px solid #59645a; }
+      .map-preview { min-height: 190px; }
+      h2 { font-size: 44px; }
+      .game-top { flex-wrap: wrap; padding: 11px; } /* Zmniejsza nagłówek wyniku na telefonie. */
+      .score { gap: 8px; font-size: 19px; } /* Zmniejsza wynik na małym ekranie. */
+      .game-bottom { align-items: flex-start; padding: 10px; } /* Ułatwia zawijanie listy graczy. */
+      .mobile-controls { display: block; } /* Pokazuje informację o ograniczeniu sterowania na telefonie. */
+      .server-status { display: none; } /* Oszczędza miejsce w nagłówku mobilnym. */
+      .mode { padding: 13px 15px; }
+    } /* Kończy reguły responsywne. */
+  </style> <!-- Kończy style strony. -->
+</head> <!-- Kończy metadane dokumentu. -->
+<body> <!-- Rozpoczyna widoczną zawartość gry. -->
+  <main class="shell grid min-h-screen"> <!-- Układa panel nawigacji obok głównego ekranu. -->
+    <aside class="sidebar flex flex-col">
+      <div class="sidebar-brand">
+        <div class="mark">CS2D</div>
+        <div><h1>CS2D</h1><div class="subtitle">TACTICAL LAN</div></div>
+      </div>
+      <div class="nav-label">MENU GŁÓWNE</div>
+      <nav class="primary-nav" aria-label="Menu główne">
+        <ul class="menu menu-sm menu-vertical w-full gap-1">
+          <li><button class="nav-tab btn btn-ghost justify-start normal-case active" data-nav="play" type="button"><span class="nav-number">01</span> GRAJ</button></li>
+          <li><button class="nav-tab btn btn-ghost justify-start normal-case" data-nav="training" type="button"><span class="nav-number">02</span> TRENING</button></li>
+          <li><button class="nav-tab btn btn-ghost justify-start normal-case" data-nav="lan" type="button"><span class="nav-number">03</span> SERWER LAN</button></li>
+        </ul>
+      </nav>
+      <div class="sidebar-footer"><div class="server-status"><span class="status-dot"></span> Sieć gotowa</div><div class="sidebar-caption">GRA W SIECI LOKALNEJ</div></div>
+    </aside>
+    <div class="experience">
+      <header>
+        <div class="page-heading"><h2>PLAY</h2><span>WYBIERZ TRYB ROZGRYWKI</span></div>
+        <div class="server-status"><span class="status-dot"></span> SERWER GOTOWY</div>
+      </header>
+    <section id="lobby" class="panel grid">
+      <div class="lobby-main">
+        <div class="eyebrow">CS2D / MATCHMAKING / SEZON 01</div>
+        <h2>WYBIERZ MECZ</h2>
+        <p class="intro">Wybierz tryb rozgrywki. W meczach LAN wpisz adres komputera hosta.</p>
+        <div class="mode-grid"> <!-- Zawiera dostępne tryby rozgrywki. -->
+          <button class="mode card card-border w-full items-start justify-start selected" data-mode="5v5"><strong>5 na 5</strong><span>Turniej drużynowy • do 10 graczy</span></button> <!-- Wybiera drużynowy mecz sieciowy. -->
+          <button class="mode card card-border w-full items-start justify-start" data-mode="1v1"><strong>1 na 1</strong><span>Pojedynek • dwóch graczy</span></button> <!-- Wybiera pojedynek dwóch osób. -->
+          <button class="mode card card-border w-full items-start justify-start" data-mode="bot"><strong>1 na BOT</strong><span>Trening solo • przeciwnik AI</span></button> <!-- Wybiera pojedynek z botem. -->
+        </div> <!-- Kończy wybór trybu. -->
+        <div class="form-grid"> <!-- Rozmieszcza pola nazwy gracza, IP hosta i portu serwera. -->
+          <div><label class="label" for="name">Nazwa gracza</label><input class="input input-bordered input-sm w-full" id="name" maxlength="16" autocomplete="nickname" placeholder="Gracz" value=""></div> <!-- Pozwala ustawić nazwę wyświetlaną w meczu. -->
+          <div><label class="label" for="host">Adres serwera</label><input class="input input-bordered input-sm w-full" id="host" maxlength="253" autocomplete="url" placeholder="np. 192.168.1.25" value="127.0.0.1"><div class="hint">Adres IP hosta w sieci lokalnej.</div></div> <!-- Umożliwia wpisanie IP lub nazwy komputera z serwerem. -->
+          <div><label class="label" for="port">Port</label><input class="input input-bordered input-sm w-full" id="port" type="number" min="1" max="65535" step="1" value="8000"><div class="hint">Domyślnie 8000.</div></div> <!-- Umożliwia wpisanie portu serwera. -->
+        </div> <!-- Kończy pola formularza. -->
+        <div class="actions"><button id="join" class="primary btn btn-primary btn-lg">DOŁĄCZ DO MECZU</button><span id="message" role="status"></span></div> <!-- Udostępnia start meczu i komunikaty błędów. -->
+        <div class="howto"><strong>Sterowanie:</strong> WASD — ruch · SHIFT — sprint · R — przeładuj · mysz — celowanie · LPM — strzał.<br><strong>LAN:</strong> Host uruchamia <code>start.bat</code>, pozostali wpisują jego IP i port.</div> <!-- Podaje sterowanie i instrukcję łączenia z hostem. -->
+      </div>
+      <aside class="briefing" aria-label="Odprawa mapy">
+        <div class="briefing-heading"><span class="eyebrow">MAPA AKTYWNA</span><span class="map-code">01 / 04</span></div>
+        <div class="map-title">DEPOT <span>/ ARENA 01</span></div>
+        <div class="map-preview card" role="img" aria-label="Widok z góry na symetryczną arenę z pięcioma osłonami">
+          <span class="map-centerline"></span><span class="preview-zone preview-zone-red">A</span><span class="preview-zone preview-zone-blue">B</span>
+          <i class="preview-cover cover-top-left"></i><i class="preview-cover cover-top-right"></i><i class="preview-cover cover-bottom-left"></i><i class="preview-cover cover-bottom-right"></i><i class="preview-cover cover-center"></i>
+        </div>
+        <div class="briefing-data"><div><span>OBSZAR</span><strong>Magazyn</strong></div><div><span>UKŁAD</span><strong>Symetryczny</strong></div><div><span>OSŁONY</span><strong>5 pozycji</strong></div><div><span>TRYB</span><strong>Taktyczny</strong></div></div>
+      </aside>
+    </section> <!-- Kończy lobby. -->
+    <section id="game" class="panel"> <!-- Rozpoczyna interfejs aktywnej rozgrywki. -->
+      <div class="game-top"> <!-- Zawiera kod pokoju, tryb, wynik i numer rundy. -->
+        <div class="room-label"><span id="mode-label">Mecz</span> · serwer <strong id="room-code"></strong></div> <!-- Pokazuje adres IP i port serwera gry. -->
+        <div class="score"><span class="red" id="red-score">0</span><small>RUNDA <span id="round">1</span></small><span class="blue" id="blue-score">0</span></div> <!-- Pokazuje aktualny wynik meczu. -->
+        <div class="ammo-hud"><strong id="ammo-current">12</strong><span>/</span><span id="ammo-reserve">48</span><span class="reload-label" id="reload-label"></span></div> <!-- Pokazuje amunicję i stan przeładowania. -->
+      </div> <!-- Kończy nagłówek aktywnej gry. -->
+      <div class="canvas-wrap"><canvas id="arena" width="960" height="600" aria-label="Arena gry"></canvas></div> <!-- Tworzy planszę gry w logicznej rozdzielczości 960 na 600. -->
+      <div class="game-bottom"><div id="players"></div><div class="controls-hint">WASD ruch · SHIFT sprint · R przeładuj · LPM strzał</div><div class="game-actions"><button id="restart" class="secondary">Zagraj ponownie</button><button id="leave" class="secondary">Opuść mecz</button></div></div> <!-- Pokazuje skład, skróty i akcje meczu. -->
+      <div class="mobile-controls">Gra wymaga klawiatury i myszy; sterowanie mobilne nie jest dostępne.</div> <!-- Informuje o wymaganym sprzęcie do sterowania. -->
+    </section> <!-- Kończy interfejs aktywnej gry. -->
+    </div>
+  </main> <!-- Kończy główny kontener strony. -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script> // Rozpoczyna obsługę lobby, sterowania i renderowania gry.
+    const $ = (selector) => document.querySelector(selector); // Skraca pobieranie elementów interfejsu.
+    const canvas = $("#arena"); // Pobiera planszę, na której rysowana jest arena.
+    const ctx = canvas.getContext("2d"); // Pobiera kontekst rysowania 2D.
+    const backgroundCanvas = document.createElement("canvas"); // Buforuje statyczne tło planszy.
+    backgroundCanvas.width = canvas.width; // Ustawia szerokość bufora mapy.
+    backgroundCanvas.height = canvas.height; // Ustawia wysokość bufora mapy.
+    const backgroundCtx = backgroundCanvas.getContext("2d"); // Pobiera kontekst rysowania buforowanej mapy.
+    let mode = "5v5"; // Ustawia domyślny tryb drużynowy.
+    let session = null; // Przechowuje kod pokoju i identyfikator połączonego gracza.
+    let state = null; // Przechowuje ostatni stan gry z serwera.
+    let previousState = null; // Zachowuje poprzednią migawkę do wygładzania pozycji.
+    let stateReceivedAt = 0; // Zapamiętuje czas otrzymania ostatniej migawki serwera.
+    let aim = { x: 480, y: 300 }; // Ustawia początkowe położenie celownika.
+    const keys = new Set(); // Przechowuje aktualnie wciśnięte klawisze ruchu.
+    let firing = false; // Zapamiętuje, czy gracz trzyma przycisk strzału.
+    let requestLoop = 0; // Przechowuje identyfikator kolejnego odpytywania serwera.
+    const POLL_INTERVAL = 100; // Ogranicza synchronizację do dziesięciu żądań na sekundę.
+    const labels = { "5v5": "5 na 5", "1v1": "Turniej 1 na 1", bot: "1 na BOT" }; // Mapuje techniczne nazwy trybów na etykiety.
+    document.querySelectorAll(".mode").forEach((button) => button.addEventListener("click", () => { // Podłącza wybór każdego kafelka trybu.
+      document.querySelectorAll(".mode").forEach((item) => item.classList.remove("selected")); // Usuwa podświetlenie z poprzedniego trybu.
+      button.classList.add("selected"); // Podświetla wybrany tryb.
+      mode = button.dataset.mode; // Zapisuje techniczną nazwę wybranego trybu.
+    })); // Kończy obsługę wyboru trybu.
+    document.querySelectorAll(".nav-tab").forEach((button) => button.addEventListener("click", () => {
+      document.querySelectorAll(".nav-tab").forEach((tab) => tab.classList.toggle("active", tab === button));
+      if (button.dataset.nav === "training") document.querySelector('.mode[data-mode="bot"]').click();
+      else if (button.dataset.nav === "play") document.querySelector('.mode[data-mode="5v5"]').click();
+      else if (button.dataset.nav === "lan") {
+        $("#host").scrollIntoView({ behavior: "smooth", block: "center" });
+        $("#host").focus({ preventScroll: true });
+      }
+    }));
+    $("#join").addEventListener("click", async () => { // Rozpoczyna dołączanie po kliknięciu przycisku.
+      $("#join").disabled = true; // Chroni przed wielokrotnym wysłaniem żądania.
+      $("#message").textContent = "Łączenie z serwerem…"; // Pokazuje, że trwa łączenie.
+      try { // Obsługuje odpowiedź serwera i ewentualny błąd sieci.
+        const host = $("#host").value.trim(); // Odczytuje adres IP lub nazwę komputera hosta.
+        const port = Number($("#port").value); // Odczytuje numer portu serwera.
+        if (!host || /[\s/?#@]/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Wpisz poprawny adres hosta i port od 1 do 65535."); // Odrzuca nieprawidłowy adres lub numer portu.
+        const serverUrl = new URL(`http://${host}:${port}`); // Tworzy bezpieczny adres API serwera hosta.
+        const server = serverUrl.origin; // Zachowuje źródło serwera do dalszej komunikacji.
+        const response = await fetch(`${server}/api/join`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode, name: $("#name").value || "Gracz" }) }); // Wysyła żądanie dołączenia do meczu na wskazanym serwerze.
+        const result = await response.json(); // Odczytuje dane sesji lub komunikat błędu.
+        if (!response.ok) throw new Error(result.error || "Nie udało się dołączyć do pokoju."); // Pokazuje błędy walidacji i limity serwera.
+        session = { ...result, server, host, port }; // Zachowuje serwer, port i identyfikator połączonego gracza.
+        document.body.classList.add("in-game"); // Przełącza pełnoekranowy układ meczu.
+        $("#lobby").style.display = "none"; // Ukrywa lobby po udanym wejściu do meczu.
+        $("#game").style.display = "block"; // Pokazuje arenę i wynik.
+        $("#room-code").textContent = `${host}:${port}`; // Wyświetla adres serwera używany przez grę.
+        $("#mode-label").textContent = labels[result.mode]; // Wyświetla czytelną nazwę trybu.
+        $("#message").textContent = ""; // Czyści komunikat lobby.
+        requestAnimationFrame(renderFrame); // Uruchamia płynne rysowanie niezależnie od sieci.
+        gameLoop(); // Rozpoczyna pobieranie stanu i wysyłanie sterowania.
+      } catch (error) { // Przechwytuje błąd połączenia lub odrzucone żądanie.
+        $("#message").textContent = error.message; // Wyświetla użytkownikowi przyczynę niepowodzenia.
+      } finally { // Przywraca możliwość ponowienia próby.
+        $("#join").disabled = false; // Ponownie włącza przycisk dołączania.
+      } // Kończy obsługę próby dołączania.
+    }); // Kończy obsługę przycisku dołączania.
+    const post = async (path, data) => { // Wysyła małe polecenie JSON do serwera gry.
+      const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }); // Wysyła żądanie do wskazanej operacji API.
+      const result = await response.json(); // Odczytuje wynik serwera.
+      if (!response.ok) throw new Error(result.error || "Serwer odrzucił żądanie."); // Nie ukrywa błędów API.
+      return result; // Zwraca dane z odpowiedzi.
+    }; // Kończy definicję pomocniczej metody POST.
+    async function gameLoop() { // Wysyła sterowanie i odbiera stan jednym żądaniem na interwał.
+      if (!session) return; // Kończy działanie po wyjściu z pokoju.
+      const input = { up: keys.has("w") || keys.has("arrowup"), down: keys.has("s") || keys.has("arrowdown"), left: keys.has("a") || keys.has("arrowleft"), right: keys.has("d") || keys.has("arrowright"), fire: firing, reload: keys.has("r"), sprint: keys.has("shift"), aimX: aim.x, aimY: aim.y }; // Składa ruch, sprint, przeładowanie i celowanie do jednej wiadomości.
+      try { // Obsługuje problemy sieciowe bez przerywania renderowania.
+        const response = await fetch(`${session.server}/api/tick`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room: session.room, player: session.player, input }), cache: "no-store" }); // Wysyła sterowanie i pobiera stan jednym żądaniem HTTP.
+        const result = await response.json(); // Odczytuje stan gry lub szczegóły błędu.
+        if (!response.ok) throw new Error(result.error || "Utracono połączenie z pokojem."); // Pokazuje wyraźny komunikat po utracie sesji.
+        const firstSnapshot = !state; // Sprawdza, czy klient otrzymuje pierwszą migawkę z mapą.
+        previousState = state; // Zachowuje poprzednią pozycję jako początek interpolacji.
+        state = result; // Aktualizuje autorytatywny stan z serwera.
+        stateReceivedAt = performance.now(); // Oznacza czas migawki do płynnego interpolowania.
+        if (firstSnapshot) drawArenaBackground(); // Buforuje mapę, gdy serwer przysłał już jej przeszkody.
+        updateHud(); // Aktualizuje teksty interfejsu po odpowiedzi serwera.
+        $("#restart").style.display = state.winner ? "inline-block" : "none"; // Pokazuje restart po zakończeniu meczu.
+      } catch (error) { // Przechwytuje błąd serwera lub sieci.
+        $("#players").textContent = error.message; // Pokazuje problem zamiast ukrywać utratę połączenia.
+      } finally { // Planuje kolejną aktualizację po zakończeniu bieżącego żądania.
+        if (session) requestLoop = window.setTimeout(gameLoop, POLL_INTERVAL); // Ogranicza synchronizację do około 10 żądań na sekundę.
+      } // Kończy obsługę odpowiedzi serwera.
+    } // Kończy definicję synchronizacji stanu gry.
+    function updateHud() { // Aktualizuje wynik, amunicję i listę graczy po nowej migawce.
+      if (!state) return; // Czeka na pierwszą odpowiedź serwera.
+      $("#red-score").textContent = state.scores.red; // Aktualizuje wynik czerwonej drużyny.
+      $("#blue-score").textContent = state.scores.blue; // Aktualizuje wynik niebieskiej drużyny.
+      $("#round").textContent = state.round; // Aktualizuje numer rundy.
+      const localPlayer = state.players.find((player) => player.id === session.player); // Odszukuje lokalnego gracza.
+      if (localPlayer) { // Aktualizuje HUD, gdy lokalny gracz znajduje się w pokoju.
+        $("#ammo-current").textContent = localPlayer.ammo; // Pokazuje naboje w magazynku.
+        $("#ammo-reserve").textContent = localPlayer.reserve; // Pokazuje zapas amunicji.
+        $("#reload-label").textContent = localPlayer.reloading ? "ŁADOWANIE" : ""; // Pokazuje stan przeładowania.
+      } // Kończy aktualizację amunicji.
+      $("#players").innerHTML = state.players.map((player) => `<span class="player-chip ${player.team}">${escapeHtml(player.name)} · ${player.kills} frag.</span>`).join(""); // Pokazuje skład i eliminacje graczy.
+    } // Kończy aktualizację elementów interfejsu.
+    function renderFrame(now) { // Rysuje planszę niezależnie od częstotliwości sieci.
+      if (!session) return; // Zatrzymuje animację po wyjściu z meczu.
+      if (state) drawFrame(now); // Rysuje najnowszą migawkę z interpolowanymi pozycjami.
+      requestAnimationFrame(renderFrame); // Utrzymuje płynne rysowanie niezależnie od serwera.
+    } // Kończy klatkę animacji przeglądarki.
+    function drawArenaBackground() { // Przygotowuje detale mapy do jednorazowego rysowania.
+      const bg = backgroundCtx; // Skraca nazwę kontekstu statycznej mapy.
+      const floor = bg.createLinearGradient(0, 0, canvas.width, canvas.height); // Tworzy subtelne przejście kolorów podłoża.
+      floor.addColorStop(0, "#34463b"); // Ustawia jaśniejszy odcień górnej części areny.
+      floor.addColorStop(0.52, "#293a31"); // Ustawia neutralny kolor środka planszy.
+      floor.addColorStop(1, "#35473a"); // Ustawia drugi odcień podłoża.
+      bg.fillStyle = floor; // Wybiera gradient podłoża.
+      bg.fillRect(0, 0, canvas.width, canvas.height); // Maluje tło planszy.
+      bg.strokeStyle = "#c0d0b32a"; // Wybiera delikatny kolor fug.
+      bg.lineWidth = 1; // Ustawia cienkie linie podłoża.
+      for (let x = 0; x <= canvas.width; x += 48) { bg.beginPath(); bg.moveTo(x, 0); bg.lineTo(x, canvas.height); bg.stroke(); } // Rysuje pionowe fugi mapy.
+      for (let y = 0; y <= canvas.height; y += 48) { bg.beginPath(); bg.moveTo(0, y); bg.lineTo(canvas.width, y); bg.stroke(); } // Rysuje poziome fugi mapy.
+      const redLight = bg.createRadialGradient(110, 300, 12, 110, 300, 250);
+      redLight.addColorStop(0, "#d7784b20");
+      redLight.addColorStop(1, "#d7784b00");
+      bg.fillStyle = redLight; bg.fillRect(0, 0, canvas.width, canvas.height);
+      const blueLight = bg.createRadialGradient(850, 300, 12, 850, 300, 250);
+      blueLight.addColorStop(0, "#51a9d51c");
+      blueLight.addColorStop(1, "#51a9d500");
+      bg.fillStyle = blueLight; bg.fillRect(0, 0, canvas.width, canvas.height);
+      bg.save();
+      bg.strokeStyle = "#d6c18c24"; bg.lineWidth = 2; bg.setLineDash([5, 9]);
+      bg.beginPath(); bg.arc(canvas.width / 2, canvas.height / 2, 112, 0, Math.PI * 2); bg.stroke();
+      bg.setLineDash([]); bg.strokeStyle = "#e4d7ae33"; bg.lineWidth = 1;
+      bg.beginPath(); bg.moveTo(452, 300); bg.lineTo(508, 300); bg.moveTo(480, 272); bg.lineTo(480, 328); bg.stroke();
+      bg.restore();
+      bg.save();
+      bg.strokeStyle = "#d8c18d20";
+      bg.lineWidth = 2;
+      bg.setLineDash([8, 10]);
+      bg.strokeRect(34, 34, 190, canvas.height - 68);
+      bg.strokeRect(canvas.width - 224, 34, 190, canvas.height - 68);
+      bg.setLineDash([]);
+      bg.fillStyle = "#f3bb5724";
+      bg.fillRect(42, 42, 7, canvas.height - 84);
+      bg.fillStyle = "#69bde024";
+      bg.fillRect(canvas.width - 49, 42, 7, canvas.height - 84);
+      bg.font = "700 10px Bahnschrift, sans-serif";
+      bg.textAlign = "center";
+      bg.fillStyle = "#d7cba080";
+      bg.fillText("SEKTOR A", 128, 58);
+      bg.fillText("SEKTOR B", canvas.width - 128, 58);
+      bg.restore();
+      bg.strokeStyle = "#d8c18d16"; bg.lineWidth = 2; bg.setLineDash([12, 12]); bg.beginPath(); bg.moveTo(canvas.width / 2, 25); bg.lineTo(canvas.width / 2, canvas.height - 25); bg.stroke(); bg.setLineDash([]); // Wyznacza przerywaną linię środka areny.
+      for (const wall of state?.walls || []) { // Rysuje osłony otrzymane w stanie pokoju.
+        bg.fillStyle = "#d7b85c35"; bg.fillRect(wall.x, wall.y - 7, wall.w, 3); bg.fillRect(wall.x, wall.y + wall.h + 4, wall.w, 3);
+        bg.fillStyle = "#0b111080"; bg.fillRect(wall.x + 7, wall.y + 9, wall.w, wall.h); // Dodaje cień pod osłoną.
+        const cover = bg.createLinearGradient(wall.x, wall.y, wall.x, wall.y + wall.h);
+        cover.addColorStop(0, "#758276");
+        cover.addColorStop(0.18, "#536258");
+        cover.addColorStop(1, "#303c35");
+        bg.fillStyle = cover; bg.fillRect(wall.x, wall.y, wall.w, wall.h); // Rysuje bryłę osłony.
+        bg.fillStyle = "#b1b99f"; bg.fillRect(wall.x, wall.y, wall.w, 5); // Podświetla górną krawędź osłony.
+        bg.strokeStyle = "#d9dfc522"; bg.lineWidth = 1;
+        for (let detail = 14; detail < wall.w - 5; detail += 24) {
+          bg.beginPath(); bg.moveTo(wall.x + detail, wall.y + 9); bg.lineTo(wall.x + detail, wall.y + wall.h - 8); bg.stroke();
+          bg.fillStyle = "#c6c7ad70"; bg.fillRect(wall.x + detail - 2, wall.y + 8, 3, 3);
+        }
+        bg.strokeStyle = "#dce4d833"; bg.strokeRect(wall.x + 1, wall.y + 1, wall.w - 2, wall.h - 2); // Dodaje subtelny obrys osłony.
+      } // Kończy rysowanie przeszkód.
+      const vignette = bg.createRadialGradient(canvas.width / 2, canvas.height / 2, 150, canvas.width / 2, canvas.height / 2, 560);
+      vignette.addColorStop(0, "#00000000");
+      vignette.addColorStop(1, "#05090836");
+      bg.fillStyle = vignette;
+      bg.fillRect(0, 0, canvas.width, canvas.height);
+      bg.strokeStyle = "#c5d0b24a"; bg.lineWidth = 3; bg.strokeRect(2, 2, canvas.width - 4, canvas.height - 4); // Rysuje granice areny.
+    } // Kończy przygotowywanie statycznego tła.
+    function drawFrame(now) { // Rysuje dynamiczne obiekty na gotowym tle.
+      ctx.clearRect(0, 0, canvas.width, canvas.height); // Czyści poprzednią warstwę dynamiczną.
+      ctx.drawImage(backgroundCanvas, 0, 0); // Wkleja gotowe tło bez ponownego rysowania siatki.
+      const alpha = Math.min(1, (now - stateReceivedAt) / POLL_INTERVAL); // Oblicza postęp interpolacji pomiędzy migawkami.
+      const oldPlayers = new Map((previousState?.players || []).map((player) => [player.id, player])); // Indeksuje poprzednie pozycje graczy.
+      for (const player of state.players) { // Rysuje graczy z wygładzonymi pozycjami.
+        const previous = oldPlayers.get(player.id); // Pobiera pozycję gracza z poprzedniej migawki.
+        const displayPlayer = previous && previous.alive === player.alive ? { ...player, x: previous.x + (player.x - previous.x) * alpha, y: previous.y + (player.y - previous.y) * alpha } : player; // Wygładza ruch bez animacji przez śmierć lub odrodzenie.
+        drawPlayer(displayPlayer); // Rysuje postać i pasek zdrowia.
+      } // Kończy rysowanie graczy.
+      for (const bullet of state.bullets) { ctx.strokeStyle = bullet.team === "red" ? "#ffac73" : "#77d2ff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bullet.x - bullet.vx * 0.025, bullet.y - bullet.vy * 0.025); ctx.lineTo(bullet.x, bullet.y); ctx.stroke(); ctx.beginPath(); ctx.fillStyle = bullet.team === "red" ? "#ffd0a1" : "#d1f2ff"; ctx.arc(bullet.x, bullet.y, 3, 0, Math.PI * 2); ctx.fill(); } // Rysuje smugi pocisków bez kosztownych efektów rozmycia.
+      drawCrosshair(); // Rysuje celownik sterowany myszą.
+      if (state.winner) drawMessage(state.winner === "red" ? "WYGRYWA DRUŻYNA CZERWONA" : "WYGRYWA DRUŻYNA NIEBIESKA"); // Wyświetla zwycięzcę meczu.
+      else if (state.roundEndsAt > 0) drawMessage("RUNDA ZAKOŃCZONA"); // Informuje o przerwie między rundami.
+      else if (state.mode !== "bot" && new Set(state.players.map((player) => player.team)).size < 2) drawMessage(`OCZEKIWANIE NA PRZECIWNIKA  ${state.players.length}/${state.required}`); // Informuje o oczekiwaniu na przeciwną drużynę.
+    } // Kończy rysowanie klatki areny.
+    function drawPlayer(player) { // Rysuje postać, broń, nazwę i zdrowie jednego gracza.
+      const color = player.team === "red" ? "#df665b" : "#4b9ed0"; // Wybiera barwę postaci według drużyny.
+      ctx.save(); // Zachowuje ustawienia rysowania przed obrotem postaci.
+      ctx.translate(player.x, player.y); // Przesuwa układ współrzędnych do pozycji gracza.
+      ctx.rotate(player.angle); // Obraca broń w kierunku celowania.
+      ctx.fillStyle = "#101613"; ctx.fillRect(2, -5, 28, 10); // Rysuje ciemną kolbę i obrys broni.
+      ctx.fillStyle = "#d3d0bd"; ctx.fillRect(6, -3, 25, 6); // Rysuje lufę broni skierowaną w cel.
+      ctx.fillStyle = "#e8c975"; ctx.fillRect(24, -2, 8, 4); // Dodaje kontrastowy wylot lufy.
+      ctx.restore(); // Przywraca pierwotny układ współrzędnych.
+      ctx.beginPath(); ctx.fillStyle = "#08100dc0"; ctx.ellipse(player.x, player.y + 5, 17, 12, 0, 0, Math.PI * 2); ctx.fill(); // Dodaje lekki cień pod postacią.
+      ctx.beginPath(); ctx.fillStyle = player.alive ? color : "#4d5358"; ctx.strokeStyle = player.id === session.player ? "#f5d28c" : "#17211d"; ctx.lineWidth = player.id === session.player ? 3 : 2; ctx.arc(player.x, player.y, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); // Rysuje postać i wyróżnia lokalnego gracza.
+      ctx.beginPath(); ctx.fillStyle = player.alive ? "#f3e7d0" : "#7c8583"; ctx.arc(player.x, player.y, 5, 0, Math.PI * 2); ctx.fill(); // Dodaje widoczny środek sylwetki.
+      ctx.fillStyle = "#f3eee5"; ctx.font = "600 12px Segoe UI"; ctx.textAlign = "center"; ctx.fillText(player.name, player.x, player.y - 25); // Podpisuje postać nazwą gracza.
+      ctx.fillStyle = "#101411"; ctx.fillRect(player.x - 19, player.y + 20, 38, 5); ctx.fillStyle = player.hp > 50 ? "#73d69a" : player.hp > 25 ? "#efbc56" : "#ef7060"; ctx.fillRect(player.x - 19, player.y + 20, 38 * player.hp / 100, 5); // Rysuje pasek zdrowia zmieniający kolor przy niskim HP.
+    } // Kończy rysowanie gracza.
+    function drawCrosshair() { // Rysuje celownik myszy na planszy.
+      ctx.strokeStyle = "#f4e3bf"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(aim.x, aim.y, 8, 0, Math.PI * 2); ctx.moveTo(aim.x - 13, aim.y); ctx.lineTo(aim.x - 4, aim.y); ctx.moveTo(aim.x + 4, aim.y); ctx.lineTo(aim.x + 13, aim.y); ctx.moveTo(aim.x, aim.y - 13); ctx.lineTo(aim.x, aim.y - 4); ctx.moveTo(aim.x, aim.y + 4); ctx.lineTo(aim.x, aim.y + 13); ctx.stroke(); // Rysuje pierścień i kreski celownika.
+    } // Kończy rysowanie celownika.
+    function drawMessage(text) { // Nakłada czytelny komunikat na środek areny.
+      ctx.fillStyle = "#0e1514d9"; ctx.fillRect(0, canvas.height / 2 - 30, canvas.width, 60); // Przyciemnia pasek pod komunikatem.
+      ctx.fillStyle = "#f2c46e"; ctx.font = "800 20px Segoe UI"; ctx.textAlign = "center"; ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 7); // Wyświetla treść komunikatu.
+    } // Kończy rysowanie komunikatu.
+    function escapeHtml(text) { // Zabezpiecza nazwy graczy przed interpretacją jako HTML.
+      return String(text).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]); // Zamienia znaki specjalne na bezpieczne encje HTML.
+    } // Kończy funkcję bezpiecznego wyświetlania nazwy.
+    function updateAim(event) { // Przelicza pozycję myszy z ekranu na współrzędne areny.
+      const rect = canvas.getBoundingClientRect(); // Pobiera pozycję i rzeczywisty rozmiar planszy.
+      aim = { x: (event.clientX - rect.left) * canvas.width / rect.width, y: (event.clientY - rect.top) * canvas.height / rect.height }; // Skaluje pozycję kursora do świata gry.
+    } // Kończy aktualizację celownika.
+    canvas.addEventListener("pointermove", updateAim); // Aktualizuje celownik podczas przesuwania myszy.
+    canvas.addEventListener("pointerdown", (event) => { if (event.button === 0) { updateAim(event); firing = true; canvas.setPointerCapture(event.pointerId); } }); // Rozpoczyna strzelanie po wciśnięciu lewego przycisku.
+    canvas.addEventListener("pointerup", () => { firing = false; }); // Zatrzymuje strzelanie po puszczeniu przycisku.
+    canvas.addEventListener("pointercancel", () => { firing = false; }); // Zatrzymuje strzelanie, gdy przeglądarka anuluje zdarzenie wskaźnika.
+    window.addEventListener("keydown", (event) => { const key = event.key.toLowerCase(); if (["w", "a", "s", "d", "r", "shift", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) { keys.add(key); if (session) event.preventDefault(); } }); // Rejestruje ruch, sprint i przeładowywanie.
+    window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase())); // Usuwa klawisz ze zbioru po jego puszczeniu.
+    window.addEventListener("blur", () => { keys.clear(); firing = false; }); // Czyści sterowanie po przełączeniu się do innego okna.
+    $("#restart").addEventListener("click", async () => { // Podłącza ponowne rozpoczęcie meczu po zakończeniu.
+      try { await post(`${session.server}/api/restart`, { room: session.room, player: session.player }); } catch (error) { $("#players").textContent = error.message; } // Wysyła restart do wybranego serwera i pokazuje ewentualny błąd.
+    }); // Kończy obsługę przycisku restartu.
+    $("#leave").addEventListener("click", leaveGame); // Podłącza opuszczanie meczu.
+    async function leaveGame() { // Czyści sesję i wraca do lobby.
+      const current = session; // Zachowuje identyfikatory potrzebne do opuszczenia pokoju.
+      session = null; // Zatrzymuje pętlę synchronizacji.
+      window.clearTimeout(requestLoop); // Anuluje zaplanowane zapytanie do serwera.
+      if (current) { try { await post(`${current.server}/api/leave`, { room: current.room, player: current.player }); } catch (error) { $("#message").textContent = error.message; } } // Zwalnia miejsce na serwerze hosta i ujawnia błąd połączenia.
+      document.body.classList.remove("in-game"); // Przywraca boczne menu po wyjściu z meczu.
+      state = null; // Czyści lokalny stan zakończonej gry.
+      $("#game").style.display = "none"; // Ukrywa arenę.
+      $("#lobby").style.display = ""; // Przywraca siatkę CSS lobby po opuszczeniu meczu.
+      $("#players").textContent = ""; // Czyści listę poprzedniego składu.
+      $("#restart").style.display = "none"; // Ukrywa przycisk poprzedniego meczu.
+      keys.clear(); // Czyści klawisze ruchu.
+      firing = false; // Zatrzymuje strzelanie.
+    } // Kończy obsługę wyjścia z meczu.
+    window.addEventListener("beforeunload", () => { if (session) navigator.sendBeacon(`${session.server}/api/leave`, new Blob([JSON.stringify({ room: session.room, player: session.player })], { type: "application/json" })); }); // Zwalnia miejsce na wybranym serwerze, jeśli gracz zamknie kartę.
+  </script> <!-- Kończy skrypt interfejsu i sterowania. -->
+</body> <!-- Kończy widoczną zawartość strony. -->
+</html> <!-- Kończy dokument gry. -->
