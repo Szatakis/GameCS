@@ -20,7 +20,7 @@ BOT_SPEED = 155  # Ustala prędkość ruchu bota w pikselach na sekundę.
 MAGAZINE_SIZE = 12  # Ustala liczbę nabojów w magazynku.
 RELOAD_TIME = 1.35  # Ustala czas przeładowania broni w sekundach.
 MAX_PLAYERS = {"5v5": 10, "1v1": 2, "bot": 1}  # Określa limit ludzi w każdym trybie.
-PORT = int(os.environ.get("CS2D_PORT", "8000"))  # Ustawia port serwera lub używa domyślnego portu 8000.
+PORT = int(os.environ.get("PORT", os.environ.get("CS2D_PORT", "8000")))  # Render przekazuje port przez zmienną środowiskową PORT, a lokalnie używa domyślnego portu 8000.
 WALLS = [  # Definiuje przeszkody wspólne dla serwera i klienta.
     {"x": 180, "y": 120, "w": 120, "h": 36},  # Dodaje górną lewą osłonę.
     {"x": 660, "y": 120, "w": 120, "h": 36},  # Dodaje górną prawą osłonę.
@@ -94,7 +94,7 @@ def make_room(mode):  # Przygotowuje nowy pokój dla wybranego trybu.
 
 def circle_hits_wall(x, y, radius=15):  # Sprawdza, czy aktor nachodzi na prostokątną przeszkodę.
     for wall in WALLS:  # Sprawdza wszystkie ściany areny.
-        closest_x = max(wall["x"], min(x, wall["x"] + wall["w"]))  # Znajduje najbliższy punkt ściany poziomo.
+        closest_x = max(wall["x"], min(x, wall["x"] + wall["w"]))  # Znajduje najbliższy punkt ściany poziomą.
         closest_y = max(wall["y"], min(y, wall["y"] + wall["h"]))  # Znajduje najbliższy punkt ściany pionowo.
         if math.hypot(x - closest_x, y - closest_y) < radius:  # Porównuje odległość z promieniem aktora.
             return True  # Zgłasza kolizję ze ścianą.

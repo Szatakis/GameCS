@@ -190,8 +190,8 @@
         </div> <!-- Kończy wybór trybu. -->
         <div class="form-grid"> <!-- Rozmieszcza pola nazwy gracza, IP hosta i portu serwera. -->
           <div><label class="label" for="name">Nazwa gracza</label><input class="input input-bordered input-sm w-full" id="name" maxlength="16" autocomplete="nickname" placeholder="Gracz" value=""></div> <!-- Pozwala ustawić nazwę wyświetlaną w meczu. -->
-          <div><label class="label" for="host">Adres serwera</label><input class="input input-bordered input-sm w-full" id="host" maxlength="253" autocomplete="url" placeholder="np. 192.168.1.25" value="127.0.0.1"><div class="hint">Adres IP hosta w sieci lokalnej.</div></div> <!-- Umożliwia wpisanie IP lub nazwy komputera z serwerem. -->
-          <div><label class="label" for="port">Port</label><input class="input input-bordered input-sm w-full" id="port" type="number" min="1" max="65535" step="1" value="8000"><div class="hint">Domyślnie 8000.</div></div> <!-- Umożliwia wpisanie portu serwera. -->
+          <div><label class="label" for="host">Adres serwera</label><input class="input input-bordered input-sm w-full" id="host" maxlength="253" autocomplete="url" placeholder="np. cs2d.onrender.com" value="127.0.0.1"><div class="hint">Na Render wpisz nazwę serwisu; w sieci LAN wpisz IP hosta.</div></div> <!-- Umożliwia wpisanie IP lub nazwy komputera z serwerem. -->
+          <div><label class="label" for="port">Port</label><input class="input input-bordered input-sm w-full" id="port" type="number" min="1" max="65535" step="1" value="8000"><div class="hint">Render używa 443 (HTTPS).</div></div> <!-- Umożliwia wpisanie portu serwera. -->
         </div> <!-- Kończy pola formularza. -->
         <div class="actions"><button id="join" class="primary btn btn-primary btn-lg">DOŁĄCZ DO MECZU</button><span id="message" role="status"></span></div> <!-- Udostępnia start meczu i komunikaty błędów. -->
         <div class="howto"><strong>Sterowanie:</strong> WASD — ruch · SHIFT — sprint · R — przeładuj · mysz — celowanie · LPM — strzał.<br><strong>LAN:</strong> Host uruchamia <code>start.bat</code>, pozostali wpisują jego IP i port.</div> <!-- Podaje sterowanie i instrukcję łączenia z hostem. -->
@@ -238,6 +238,7 @@
     let requestLoop = 0; // Przechowuje identyfikator kolejnego odpytywania serwera.
     const POLL_INTERVAL = 100; // Ogranicza synchronizację do dziesięciu żądań na sekundę.
     const labels = { "5v5": "5 na 5", "1v1": "Turniej 1 na 1", bot: "1 na BOT" }; // Mapuje techniczne nazwy trybów na etykiety.
+    if (!("host" in window)) {}
     document.querySelectorAll(".mode").forEach((button) => button.addEventListener("click", () => { // Podłącza wybór każdego kafelka trybu.
       document.querySelectorAll(".mode").forEach((item) => item.classList.remove("selected")); // Usuwa podświetlenie z poprzedniego trybu.
       button.classList.add("selected"); // Podświetla wybrany tryb.
