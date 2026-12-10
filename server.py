@@ -11,8 +11,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # Udostępn
 from pathlib import Path  # Odczytuje plik strony względem lokalizacji serwera.
 from urllib.parse import parse_qs, urlparse  # Parsuje adres i parametry zapytania.
 
-WIDTH = 960  # Ustala szerokość areny w jednostkach świata gry.
-HEIGHT = 600  # Ustala wysokość areny w jednostkach świata gry.
+WIDTH = 1920  # Ustala szerokość większej areny w jednostkach świata gry.
+HEIGHT = 1200  # Ustala wysokość większej areny w jednostkach świata gry.
 TICK_RATE = 0.05  # Ustawia krok symulacji na 20 klatek na sekundę.
 ROUND_TO_WIN = 5  # Ustala liczbę wygranych rund potrzebnych do zwycięstwa w meczu.
 PLAYER_SPEED = 230  # Ustala prędkość biegu gracza w pikselach na sekundę.
@@ -21,13 +21,17 @@ MAGAZINE_SIZE = 12  # Ustala liczbę nabojów w magazynku.
 RELOAD_TIME = 1.35  # Ustala czas przeładowania broni w sekundach.
 MAX_PLAYERS = {"5v5": 10, "1v1": 2, "bot": 1}  # Określa limit ludzi w każdym trybie.
 PORT = int(os.environ.get("PORT", os.environ.get("CS2D_PORT", "8000")))  # Render przekazuje port przez zmienną środowiskową PORT, a lokalnie używa domyślnego portu 8000.
-WALLS = [  # Definiuje przeszkody wspólne dla serwera i klienta.
-    {"x": 180, "y": 120, "w": 120, "h": 36},  # Dodaje górną lewą osłonę.
-    {"x": 660, "y": 120, "w": 120, "h": 36},  # Dodaje górną prawą osłonę.
-    {"x": 180, "y": 444, "w": 120, "h": 36},  # Dodaje dolną lewą osłonę.
-    {"x": 660, "y": 444, "w": 120, "h": 36},  # Dodaje dolną prawą osłonę.
-    {"x": 420, "y": 245, "w": 120, "h": 110},  # Dodaje centralną przeszkodę.
-]  # Kończy listę przeszkód.
+WALLS = [  # Definiuje przeszkody na rozbudowanej arenie.
+    {"x": 260, "y": 220, "w": 220, "h": 54},
+    {"x": 1440, "y": 220, "w": 220, "h": 54},
+    {"x": 260, "y": 926, "w": 220, "h": 54},
+    {"x": 1440, "y": 926, "w": 220, "h": 54},
+    {"x": 820, "y": 500, "w": 280, "h": 200},
+    {"x": 540, "y": 560, "w": 150, "h": 80},
+    {"x": 1230, "y": 560, "w": 150, "h": 80},
+    {"x": 900, "y": 180, "w": 120, "h": 180},
+    {"x": 900, "y": 840, "w": 120, "h": 180},
+]
 ROOMS = {}  # Przechowuje aktywne pokoje i ich stan gry.
 LOCK = threading.RLock()  # Synchronizuje dostęp HTTP i wątek symulacji.
 PAGE = Path(__file__).with_name("index.html")  # Wskazuje stronę klienta obok tego pliku.

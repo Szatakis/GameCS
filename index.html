@@ -29,7 +29,8 @@
     .experience::after { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; background: linear-gradient(90deg, #0c1110e8 0%, #0c1110bb 38%, #0c111057 100%), linear-gradient(0deg, #0c1110d9 0%, #0c111000 58%); }
     body.in-game .shell { grid-template-columns: minmax(0, 1fr); }
     body.in-game .sidebar, body.in-game .experience > header { display: none; }
-    body.in-game .experience { padding: 18px clamp(12px, 2vw, 28px); background: #101615; }
+    body.in-game .experience { padding: 18px clamp(12px, 2vw, 28px); background: #101615; height: 100vh; }
+    body.in-game #game { width: min(100%, 1600px); max-width: 100%; margin: 0 auto; }
     body.in-game .experience::before, body.in-game .experience::after { display: none; }
     header { display: flex; align-items: center; justify-content: space-between; gap: 20px; max-width: 1450px; margin: 0 auto; padding: 0 2px 17px; border-bottom: 1px solid #ffffff16; } /* Ustawia tytuł sekcji i status serwera. */
     .page-heading { display: flex; align-items: baseline; gap: 13px; }
@@ -110,8 +111,8 @@
     .red { color: #f07867; } /* Koloruje drużynę czerwoną. */
     .blue { color: #67b9f0; } /* Koloruje drużynę niebieską. */
     .score small { color: #8795a2; font-size: 11px; font-weight: 600; } /* Wyświetla numer rundy w środku wyniku. */
-    .canvas-wrap { position: relative; overflow: hidden; border-top: 1px solid #59665c; border-bottom: 1px solid #59665c; background: #17231f; box-shadow: inset 0 0 50px #0008; } /* Oprawia arenę i odcina jej krawędzie. */
-    canvas { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; cursor: crosshair; image-rendering: auto; } /* Dopasowuje planszę do szerokości ekranu. */
+    .canvas-wrap { position: relative; width: min(100%, calc((100vh - 190px) * 1.6)); aspect-ratio: 8 / 5; margin: 0 auto; overflow: hidden; border-top: 1px solid #59665c; border-bottom: 1px solid #59665c; background: #17231f; box-shadow: inset 0 0 50px #0008; } /* Oprawia arenę i odcina jej krawędzie. */
+    canvas { display: block; width: 100%; height: 100%; aspect-ratio: 8 / 5; cursor: crosshair; image-rendering: auto; } /* Dopasowuje planszę do szerokości ekranu. */
     .game-bottom { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 20px; color: #a4aea5; font-size: 12px; background: #141a17; } /* Umieszcza listę graczy i przycisk wyjścia pod areną. */
     #players { display: flex; flex-wrap: wrap; gap: 8px; } /* Rozmieszcza etykiety graczy w wierszach. */
     .player-chip { padding: 6px 9px; border: 1px solid #34423d; border-radius: 7px; background: #1b2522; } /* Tworzy małą etykietę gracza. */
@@ -123,6 +124,8 @@
     .game-actions { display: flex; gap: 8px; } /* Ustawia restart i wyjście obok siebie. */
     #restart { display: none; } /* Ukrywa restart do czasu zakończenia meczu. */
     .mobile-controls { display: none; } /* Ukrywa dotykowe wskazówki na komputerach. */
+    html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
+    body.in-game { overflow: hidden; }
     @media (max-width: 650px) { /* Dostosowuje lobby i wynik do wąskiego ekranu. */
       .shell { min-height: 100vh; grid-template-columns: 1fr; }
       .sidebar { position: static; min-height: auto; padding: 12px 14px 0; border-right: 0; border-bottom: 1px solid #ffffff16; }
@@ -232,7 +235,8 @@
     let state = null; // Przechowuje ostatni stan gry z serwera.
     let previousState = null; // Zachowuje poprzednią migawkę do wygładzania pozycji.
     let stateReceivedAt = 0; // Zapamiętuje czas otrzymania ostatniej migawki serwera.
-    let aim = { x: 480, y: 300 }; // Ustawia początkowe położenie celownika.
+    let aim = { x: 960, y: 600 }; // Ustawia początkowe położenie celownika na środku mapy.
+    const camera = { x: 960, y: 600 }; // Kamera podąża płynnie za lokalnym graczem.
     const keys = new Set(); // Przechowuje aktualnie wciśnięte klawisze ruchu.
     let firing = false; // Zapamiętuje, czy gracz trzyma przycisk strzału.
     let requestLoop = 0; // Przechowuje identyfikator kolejnego odpytywania serwera.
@@ -327,89 +331,79 @@
       if (state) drawFrame(now); // Rysuje najnowszą migawkę z interpolowanymi pozycjami.
       requestAnimationFrame(renderFrame); // Utrzymuje płynne rysowanie niezależnie od serwera.
     } // Kończy klatkę animacji przeglądarki.
-    function drawArenaBackground() { // Przygotowuje detale mapy do jednorazowego rysowania.
-      const bg = backgroundCtx; // Skraca nazwę kontekstu statycznej mapy.
-      const floor = bg.createLinearGradient(0, 0, canvas.width, canvas.height); // Tworzy subtelne przejście kolorów podłoża.
-      floor.addColorStop(0, "#34463b"); // Ustawia jaśniejszy odcień górnej części areny.
-      floor.addColorStop(0.52, "#293a31"); // Ustawia neutralny kolor środka planszy.
-      floor.addColorStop(1, "#35473a"); // Ustawia drugi odcień podłoża.
-      bg.fillStyle = floor; // Wybiera gradient podłoża.
-      bg.fillRect(0, 0, canvas.width, canvas.height); // Maluje tło planszy.
-      bg.strokeStyle = "#c0d0b32a"; // Wybiera delikatny kolor fug.
-      bg.lineWidth = 1; // Ustawia cienkie linie podłoża.
-      for (let x = 0; x <= canvas.width; x += 48) { bg.beginPath(); bg.moveTo(x, 0); bg.lineTo(x, canvas.height); bg.stroke(); } // Rysuje pionowe fugi mapy.
-      for (let y = 0; y <= canvas.height; y += 48) { bg.beginPath(); bg.moveTo(0, y); bg.lineTo(canvas.width, y); bg.stroke(); } // Rysuje poziome fugi mapy.
-      const redLight = bg.createRadialGradient(110, 300, 12, 110, 300, 250);
-      redLight.addColorStop(0, "#d7784b20");
-      redLight.addColorStop(1, "#d7784b00");
-      bg.fillStyle = redLight; bg.fillRect(0, 0, canvas.width, canvas.height);
-      const blueLight = bg.createRadialGradient(850, 300, 12, 850, 300, 250);
-      blueLight.addColorStop(0, "#51a9d51c");
-      blueLight.addColorStop(1, "#51a9d500");
-      bg.fillStyle = blueLight; bg.fillRect(0, 0, canvas.width, canvas.height);
+    function drawArenaBackground() { // Przygotowuje statyczną większą mapę.
+      const worldWidth = state?.width || 1920;
+      const worldHeight = state?.height || 1200;
+      backgroundCanvas.width = worldWidth;
+      backgroundCanvas.height = worldHeight;
+      const bg = backgroundCtx;
+      const floor = bg.createLinearGradient(0, 0, worldWidth, worldHeight);
+      floor.addColorStop(0, "#34463b");
+      floor.addColorStop(0.52, "#293a31");
+      floor.addColorStop(1, "#35473a");
+      bg.fillStyle = floor;
+      bg.fillRect(0, 0, worldWidth, worldHeight);
+      bg.strokeStyle = "#c0d0b32a";
+      bg.lineWidth = 1;
+      for (let x = 0; x <= worldWidth; x += 48) { bg.beginPath(); bg.moveTo(x, 0); bg.lineTo(x, worldHeight); bg.stroke(); }
+      for (let y = 0; y <= worldHeight; y += 48) { bg.beginPath(); bg.moveTo(0, y); bg.lineTo(worldWidth, y); bg.stroke(); }
       bg.save();
       bg.strokeStyle = "#d6c18c24"; bg.lineWidth = 2; bg.setLineDash([5, 9]);
-      bg.beginPath(); bg.arc(canvas.width / 2, canvas.height / 2, 112, 0, Math.PI * 2); bg.stroke();
-      bg.setLineDash([]); bg.strokeStyle = "#e4d7ae33"; bg.lineWidth = 1;
-      bg.beginPath(); bg.moveTo(452, 300); bg.lineTo(508, 300); bg.moveTo(480, 272); bg.lineTo(480, 328); bg.stroke();
+      bg.beginPath(); bg.arc(worldWidth / 2, worldHeight / 2, 180, 0, Math.PI * 2); bg.stroke();
+      bg.setLineDash([]); bg.strokeStyle = "#e4d7ae33";
+      bg.beginPath(); bg.moveTo(worldWidth / 2 - 42, worldHeight / 2); bg.lineTo(worldWidth / 2 + 42, worldHeight / 2); bg.moveTo(worldWidth / 2, worldHeight / 2 - 42); bg.lineTo(worldWidth / 2, worldHeight / 2 + 42); bg.stroke();
       bg.restore();
       bg.save();
-      bg.strokeStyle = "#d8c18d20";
-      bg.lineWidth = 2;
-      bg.setLineDash([8, 10]);
-      bg.strokeRect(34, 34, 190, canvas.height - 68);
-      bg.strokeRect(canvas.width - 224, 34, 190, canvas.height - 68);
+      bg.strokeStyle = "#d8c18d20"; bg.lineWidth = 3; bg.setLineDash([12, 14]);
+      bg.strokeRect(70, 70, 380, worldHeight - 140);
+      bg.strokeRect(worldWidth - 450, 70, 380, worldHeight - 140);
       bg.setLineDash([]);
-      bg.fillStyle = "#f3bb5724";
-      bg.fillRect(42, 42, 7, canvas.height - 84);
-      bg.fillStyle = "#69bde024";
-      bg.fillRect(canvas.width - 49, 42, 7, canvas.height - 84);
-      bg.font = "700 10px Bahnschrift, sans-serif";
-      bg.textAlign = "center";
-      bg.fillStyle = "#d7cba080";
-      bg.fillText("SEKTOR A", 128, 58);
-      bg.fillText("SEKTOR B", canvas.width - 128, 58);
+      bg.fillStyle = "#d7cba080"; bg.font = "700 18px Bahmschrift, sans-serif"; bg.textAlign = "center";
+      bg.fillText("SEKTOR A", 260, 110); bg.fillText("SEKTOR B", worldWidth - 260, 110);
       bg.restore();
-      bg.strokeStyle = "#d8c18d16"; bg.lineWidth = 2; bg.setLineDash([12, 12]); bg.beginPath(); bg.moveTo(canvas.width / 2, 25); bg.lineTo(canvas.width / 2, canvas.height - 25); bg.stroke(); bg.setLineDash([]); // Wyznacza przerywaną linię środka areny.
-      for (const wall of state?.walls || []) { // Rysuje osłony otrzymane w stanie pokoju.
-        bg.fillStyle = "#d7b85c35"; bg.fillRect(wall.x, wall.y - 7, wall.w, 3); bg.fillRect(wall.x, wall.y + wall.h + 4, wall.w, 3);
-        bg.fillStyle = "#0b111080"; bg.fillRect(wall.x + 7, wall.y + 9, wall.w, wall.h); // Dodaje cień pod osłoną.
+      bg.strokeStyle = "#d8c18d16"; bg.lineWidth = 3; bg.setLineDash([18, 18]);
+      bg.beginPath(); bg.moveTo(worldWidth / 2, 50); bg.lineTo(worldWidth / 2, worldHeight - 50); bg.stroke(); bg.setLineDash([]);
+      for (const wall of state?.walls || []) {
+        bg.fillStyle = "#0b111080"; bg.fillRect(wall.x + 8, wall.y + 12, wall.w, wall.h);
         const cover = bg.createLinearGradient(wall.x, wall.y, wall.x, wall.y + wall.h);
-        cover.addColorStop(0, "#758276");
-        cover.addColorStop(0.18, "#536258");
-        cover.addColorStop(1, "#303c35");
-        bg.fillStyle = cover; bg.fillRect(wall.x, wall.y, wall.w, wall.h); // Rysuje bryłę osłony.
-        bg.fillStyle = "#b1b99f"; bg.fillRect(wall.x, wall.y, wall.w, 5); // Podświetla górną krawędź osłony.
-        bg.strokeStyle = "#d9dfc522"; bg.lineWidth = 1;
-        for (let detail = 14; detail < wall.w - 5; detail += 24) {
-          bg.beginPath(); bg.moveTo(wall.x + detail, wall.y + 9); bg.lineTo(wall.x + detail, wall.y + wall.h - 8); bg.stroke();
-          bg.fillStyle = "#c6c7ad70"; bg.fillRect(wall.x + detail - 2, wall.y + 8, 3, 3);
-        }
-        bg.strokeStyle = "#dce4d833"; bg.strokeRect(wall.x + 1, wall.y + 1, wall.w - 2, wall.h - 2); // Dodaje subtelny obrys osłony.
-      } // Kończy rysowanie przeszkód.
-      const vignette = bg.createRadialGradient(canvas.width / 2, canvas.height / 2, 150, canvas.width / 2, canvas.height / 2, 560);
-      vignette.addColorStop(0, "#00000000");
-      vignette.addColorStop(1, "#05090836");
-      bg.fillStyle = vignette;
-      bg.fillRect(0, 0, canvas.width, canvas.height);
-      bg.strokeStyle = "#c5d0b24a"; bg.lineWidth = 3; bg.strokeRect(2, 2, canvas.width - 4, canvas.height - 4); // Rysuje granice areny.
-    } // Kończy przygotowywanie statycznego tła.
-    function drawFrame(now) { // Rysuje dynamiczne obiekty na gotowym tle.
-      ctx.clearRect(0, 0, canvas.width, canvas.height); // Czyści poprzednią warstwę dynamiczną.
-      ctx.drawImage(backgroundCanvas, 0, 0); // Wkleja gotowe tło bez ponownego rysowania siatki.
-      const alpha = Math.min(1, (now - stateReceivedAt) / POLL_INTERVAL); // Oblicza postęp interpolacji pomiędzy migawkami.
-      const oldPlayers = new Map((previousState?.players || []).map((player) => [player.id, player])); // Indeksuje poprzednie pozycje graczy.
-      for (const player of state.players) { // Rysuje graczy z wygładzonymi pozycjami.
-        const previous = oldPlayers.get(player.id); // Pobiera pozycję gracza z poprzedniej migawki.
-        const displayPlayer = previous && previous.alive === player.alive ? { ...player, x: previous.x + (player.x - previous.x) * alpha, y: previous.y + (player.y - previous.y) * alpha } : player; // Wygładza ruch bez animacji przez śmierć lub odrodzenie.
-        drawPlayer(displayPlayer); // Rysuje postać i pasek zdrowia.
-      } // Kończy rysowanie graczy.
-      for (const bullet of state.bullets) { ctx.strokeStyle = bullet.team === "red" ? "#ffac73" : "#77d2ff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bullet.x - bullet.vx * 0.025, bullet.y - bullet.vy * 0.025); ctx.lineTo(bullet.x, bullet.y); ctx.stroke(); ctx.beginPath(); ctx.fillStyle = bullet.team === "red" ? "#ffd0a1" : "#d1f2ff"; ctx.arc(bullet.x, bullet.y, 3, 0, Math.PI * 2); ctx.fill(); } // Rysuje smugi pocisków bez kosztownych efektów rozmycia.
-      drawCrosshair(); // Rysuje celownik sterowany myszą.
-      if (state.winner) drawMessage(state.winner === "red" ? "WYGRYWA DRUŻYNA CZERWONA" : "WYGRYWA DRUŻYNA NIEBIESKA"); // Wyświetla zwycięzcę meczu.
-      else if (state.roundEndsAt > 0) drawMessage("RUNDA ZAKOŃCZONA"); // Informuje o przerwie między rundami.
-      else if (state.mode !== "bot" && new Set(state.players.map((player) => player.team)).size < 2) drawMessage(`OCZEKIWANIE NA PRZECIWNIKA  ${state.players.length}/${state.required}`); // Informuje o oczekiwaniu na przeciwną drużynę.
-    } // Kończy rysowanie klatki areny.
+        cover.addColorStop(0, "#758276"); cover.addColorStop(0.18, "#536258"); cover.addColorStop(1, "#303c35");
+        bg.fillStyle = cover; bg.fillRect(wall.x, wall.y, wall.w, wall.h);
+        bg.fillStyle = "#b1b99f"; bg.fillRect(wall.x, wall.y, wall.w, 7);
+        bg.strokeStyle = "#dce4d833"; bg.strokeRect(wall.x + 1, wall.y + 1, wall.w - 2, wall.h - 2);
+        for (let detail = 18; detail < wall.w - 8; detail += 30) { bg.strokeStyle = "#d9dfc522"; bg.beginPath(); bg.moveTo(wall.x + detail, wall.y + 12); bg.lineTo(wall.x + detail, wall.y + wall.h - 10); bg.stroke(); }
+      }
+      bg.strokeStyle = "#c5d0b24a"; bg.lineWidth = 6; bg.strokeRect(3, 3, worldWidth - 6, worldHeight - 6);
+    }
+    function drawFrame(now) { // Rysuje planszę w widoku kamery.
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const worldWidth = state.width || 1920;
+      const worldHeight = state.height || 1200;
+      const localPlayer = state.players.find((player) => player.id === session.player);
+      if (localPlayer) {
+        const targetX = Math.max(canvas.width / 2, Math.min(worldWidth - canvas.width / 2, localPlayer.x));
+        const targetY = Math.max(canvas.height / 2, Math.min(worldHeight - canvas.height / 2, localPlayer.y));
+        camera.x += (targetX - camera.x) * 0.12;
+        camera.y += (targetY - camera.y) * 0.12;
+      }
+      const cameraX = Math.max(0, Math.min(worldWidth - canvas.width, camera.x - canvas.width / 2));
+      const cameraY = Math.max(0, Math.min(worldHeight - canvas.height, camera.y - canvas.height / 2));
+      ctx.save();
+      ctx.translate(-cameraX, -cameraY);
+      ctx.drawImage(backgroundCanvas, 0, 0);
+      const alpha = Math.min(1, (now - stateReceivedAt) / POLL_INTERVAL);
+      const oldPlayers = new Map((previousState?.players || []).map((player) => [player.id, player]));
+      for (const player of state.players) {
+        const previous = oldPlayers.get(player.id);
+        const displayPlayer = previous && previous.alive === player.alive ? { ...player, x: previous.x + (player.x - previous.x) * alpha, y: previous.y + (player.y - previous.y) * alpha } : player;
+        drawPlayer(displayPlayer);
+      }
+      for (const bullet of state.bullets) { ctx.strokeStyle = bullet.team === "red" ? "#ffac73" : "#77d2ff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bullet.x - bullet.vx * 0.025, bullet.y - bullet.vy * 0.025); ctx.lineTo(bullet.x, bullet.y); ctx.stroke(); ctx.beginPath(); ctx.fillStyle = bullet.team === "red" ? "#ffd0a1" : "#d1f2ff"; ctx.arc(bullet.x, bullet.y, 3, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+      drawCrosshair(cameraX, cameraY);
+      if (state.winner) drawMessage(state.winner === "red" ? "WYGRYWA DRUŻYNA CZERWONA" : "WYGRYWA DRUŻYNA NIEBIESKA");
+      else if (state.roundEndsAt > 0) drawMessage("RUNDA ZAKOŃCZONA");
+      else if (state.mode !== "bot" && new Set(state.players.map((player) => player.team)).size < 2) drawMessage(`OCZEKIWANIE NA PRZECIWNIKA  ${state.players.length}/${state.required}`);
+    }
     function drawPlayer(player) { // Rysuje postać, broń, nazwę i zdrowie jednego gracza.
       const color = player.team === "red" ? "#df665b" : "#4b9ed0"; // Wybiera barwę postaci według drużyny.
       ctx.save(); // Zachowuje ustawienia rysowania przed obrotem postaci.
@@ -425,19 +419,20 @@
       ctx.fillStyle = "#f3eee5"; ctx.font = "600 12px Segoe UI"; ctx.textAlign = "center"; ctx.fillText(player.name, player.x, player.y - 25); // Podpisuje postać nazwą gracza.
       ctx.fillStyle = "#101411"; ctx.fillRect(player.x - 19, player.y + 20, 38, 5); ctx.fillStyle = player.hp > 50 ? "#73d69a" : player.hp > 25 ? "#efbc56" : "#ef7060"; ctx.fillRect(player.x - 19, player.y + 20, 38 * player.hp / 100, 5); // Rysuje pasek zdrowia zmieniający kolor przy niskim HP.
     } // Kończy rysowanie gracza.
-    function drawCrosshair() { // Rysuje celownik myszy na planszy.
-      ctx.strokeStyle = "#f4e3bf"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(aim.x, aim.y, 8, 0, Math.PI * 2); ctx.moveTo(aim.x - 13, aim.y); ctx.lineTo(aim.x - 4, aim.y); ctx.moveTo(aim.x + 4, aim.y); ctx.lineTo(aim.x + 13, aim.y); ctx.moveTo(aim.x, aim.y - 13); ctx.lineTo(aim.x, aim.y - 4); ctx.moveTo(aim.x, aim.y + 4); ctx.lineTo(aim.x, aim.y + 13); ctx.stroke(); // Rysuje pierścień i kreski celownika.
-    } // Kończy rysowanie celownika.
-    function drawMessage(text) { // Nakłada czytelny komunikat na środek areny.
-      ctx.fillStyle = "#0e1514d9"; ctx.fillRect(0, canvas.height / 2 - 30, canvas.width, 60); // Przyciemnia pasek pod komunikatem.
-      ctx.fillStyle = "#f2c46e"; ctx.font = "800 20px Segoe UI"; ctx.textAlign = "center"; ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 7); // Wyświetla treść komunikatu.
-    } // Kończy rysowanie komunikatu.
-    function escapeHtml(text) { // Zabezpiecza nazwy graczy przed interpretacją jako HTML.
-      return String(text).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]); // Zamienia znaki specjalne na bezpieczne encje HTML.
-    } // Kończy funkcję bezpiecznego wyświetlania nazwy.
-    function updateAim(event) { // Przelicza pozycję myszy z ekranu na współrzędne areny.
-      const rect = canvas.getBoundingClientRect(); // Pobiera pozycję i rzeczywisty rozmiar planszy.
-      aim = { x: (event.clientX - rect.left) * canvas.width / rect.width, y: (event.clientY - rect.top) * canvas.height / rect.height }; // Skaluje pozycję kursora do świata gry.
+    function drawCrosshair(cameraX = 0, cameraY = 0) { // Rysuje celownik na ekranie nad światem gry.
+      const screenX = aim.x - cameraX;
+      const screenY = aim.y - cameraY;
+      ctx.strokeStyle = "#f4e3bf"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(screenX, screenY, 8, 0, Math.PI * 2); ctx.moveTo(screenX - 13, screenY); ctx.lineTo(screenX - 4, screenY); ctx.moveTo(screenX + 4, screenY); ctx.lineTo(screenX + 13, screenY); ctx.moveTo(screenX, screenY - 13); ctx.lineTo(screenX, screenY - 4); ctx.moveTo(screenX, screenY + 4); ctx.lineTo(screenX, screenY + 13); ctx.stroke();
+    }
+    function updateAim(event) { // Przelicza pozycję myszy na współrzędne większego świata.
+      const rect = canvas.getBoundingClientRect();
+      const screenX = (event.clientX - rect.left) * canvas.width / rect.width;
+      const screenY = (event.clientY - rect.top) * canvas.height / rect.height;
+      const worldWidth = state?.width || 1920;
+      const worldHeight = state?.height || 1200;
+      const cameraX = Math.max(0, Math.min(worldWidth - canvas.width, camera.x - canvas.width / 2));
+      const cameraY = Math.max(0, Math.min(worldHeight - canvas.height, camera.y - canvas.height / 2));
+      aim = { x: screenX + cameraX, y: screenY + cameraY };
     } // Kończy aktualizację celownika.
     canvas.addEventListener("pointermove", updateAim); // Aktualizuje celownik podczas przesuwania myszy.
     canvas.addEventListener("pointerdown", (event) => { if (event.button === 0) { updateAim(event); firing = true; canvas.setPointerCapture(event.pointerId); } }); // Rozpoczyna strzelanie po wciśnięciu lewego przycisku.
