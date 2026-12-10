@@ -80,7 +80,7 @@
     .briefing-data strong { color: #dce2d8; font-size: 12px; }
     h2 { margin: 10px 0 8px; font-family: var(--display); font-size: 58px; line-height: .95; font-weight: 900; }
     .intro { max-width: 620px; margin: 0 0 24px; color: #9ba8b5; line-height: 1.6; } /* Ułatwia czytanie opisu trybów. */
-    .mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0 22px; } /* Rozmieszcza wybór trybu w trzech kolumnach. */
+    .mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0 22px; } /* Rozmieszcza wybór trymu w trzech kolumnach. */
     .mode { position: relative; min-height: 120px; padding: 17px 15px; text-align: left; color: var(--ink); border: 1px solid #46534b; border-radius: 2px; background: linear-gradient(145deg, #252e28, #1b221e); transition: transform .16s ease, border-color .16s ease, background .16s ease; } /* Stylizuje kafelki trybów. */
     .mode::after { content: "WYBIERZ"; position: absolute; right: 12px; bottom: 11px; color: #7c897d; font-size: 8px; font-weight: 800; letter-spacing: .12em; }
     .mode:hover { transform: translateY(-2px); border-color: #b48c49; background: linear-gradient(145deg, #303a31, #202821); } /* Delikatnie unosi aktywny kafelek. */
@@ -238,7 +238,8 @@
     let requestLoop = 0; // Przechowuje identyfikator kolejnego odpytywania serwera.
     const POLL_INTERVAL = 100; // Ogranicza synchronizację do dziesięciu żądań na sekundę.
     const labels = { "5v5": "5 na 5", "1v1": "Turniej 1 na 1", bot: "1 na BOT" }; // Mapuje techniczne nazwy trybów na etykiety.
-    if (!("host" in window)) {}
+    $("#host").value = window.location.hostname;
+    $("#port").value = window.location.protocol === "https:" ? "443" : (window.location.port || "8000");
     document.querySelectorAll(".mode").forEach((button) => button.addEventListener("click", () => { // Podłącza wybór każdego kafelka trybu.
       document.querySelectorAll(".mode").forEach((item) => item.classList.remove("selected")); // Usuwa podświetlenie z poprzedniego trybu.
       button.classList.add("selected"); // Podświetla wybrany tryb.
@@ -260,8 +261,10 @@
         const host = $("#host").value.trim(); // Odczytuje adres IP lub nazwę komputera hosta.
         const port = Number($("#port").value); // Odczytuje numer portu serwera.
         if (!host || /[\s/?#@]/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Wpisz poprawny adres hosta i port od 1 do 65535."); // Odrzuca nieprawidłowy adres lub numer portu.
-        const serverUrl = new URL(`http://${host}:${port}`); // Tworzy bezpieczny adres API serwera hosta.
-        const server = serverUrl.origin; // Zachowuje źródło serwera do dalszej komunikacji.
+        const sameAsPage = host === window.location.hostname;
+        const server = sameAsPage
+          ? window.location.origin
+          : new URL(`http://${host}:${port}`).origin;
         const response = await fetch(`${server}/api/join`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode, name: $("#name").value || "Gracz" }) }); // Wysyła żądanie dołączenia do meczu na wskazanym serwerze.
         const result = await response.json(); // Odczytuje dane sesji lub komunikat błędu.
         if (!response.ok) throw new Error(result.error || "Nie udało się dołączyć do pokoju."); // Pokazuje błędy walidacji i limity serwera.
